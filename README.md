@@ -27,3 +27,5 @@ Hosted on Cloudflare Workers (`poymtech-free-courses.islamicdailydrive.workers.d
 ## Founder
 
 Built by **Abubakar Muhammad Basheer** — Founder & Developer, POYMTECHSolution.
+
+The website includes an **About the Developer** section with Basheer's profile picture embedded in the page. He created POYMTECH Free Courses because knowledge should not be locked behind money: a student in Ilorin, a mother at home, a worker seeking promotion, and a young person with only a phone all deserve a fair chance to learn. The site brings verified free courses together in one easy place — his gift to learners everywhere: learn freely, grow confidently, and build a better future.
