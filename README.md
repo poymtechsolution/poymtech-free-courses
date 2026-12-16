@@ -4,11 +4,11 @@ Learn free, from legit providers.
 
 **Live website:** https://poymtech-free-courses.islamicdailydrive.workers.dev/
 
-A public-service website listing verified free online courses across all fields and disciplines — technology, business, health, education, languages, engineering, science, agriculture, law, and professional courses for healthcare, nursing, pharmacy, accounting, HR, teaching, project management, IT/data and more.
+A public-service website listing verified free online courses across all fields and disciplines — technology, business, health, education, languages, engineering, science, agriculture, law, and professional courses for healthcare, nursing, pharmacy, accounting, HR, teaching, project management, IT/data, customer service, hospitality, tourism, sales, supply chain, nutrition, safety, social work, veterinary/animal health, journalism and more.
 
 ## Features
 
-- 45 verified free courses from legit providers (including freeCodeCamp, Alison, WHO Academy and OpenLearn)
+- 61 verified free courses from legit providers (including freeCodeCamp, Alison, WHO Academy and OpenLearn)
 - Search and filter by field, certificate type and sort order
 - Honest certificate information — free study, free certificate/statement, or optional paid diploma clearly stated
 - Course buttons open the provider's official website; enrolment happens only with the provider
