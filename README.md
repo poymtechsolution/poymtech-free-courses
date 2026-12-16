@@ -39,3 +39,5 @@ The website includes an **About the Developer** section with Basheer's profile p
 ## Free-certificate expansion — 16 Dec 2026
 
 Added 2,498 new verified free-certificate/badge courses (Simplilearn SkillUp, UNICEF Agora, Google Skills, FAO, WHO Academy, Saylor, OpenLearn, UNITAR, IBM SkillsBuild, ADBI, Cisco, HP LIFE, ITC, ServiceNow, UiPath, HubSpot, AWS, Oracle, Snowflake, Atlassian, Databricks, World Bank and more), deduplicated against the existing catalog. Microsoft Learn modules/paths were also correctly reclassified: the badge/trophy is free, while the optional Microsoft certification exam remains paid. New totals: 18,773 courses; 9,971 free certificate/badge, 5,912 optional paid certificate, 2,890 no certificate. A further 10,000 genuinely new free-certificate courses were not available from verified official catalogs without padding with duplicates or paid-certificate courses, so they were not invented.
+
+The FAQ certificate answer and certificate filter show these counts and update automatically from the course catalog whenever courses are added or removed.

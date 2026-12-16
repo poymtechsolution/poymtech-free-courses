@@ -68,7 +68,7 @@ def patch_index() -> bytes:
     p = HERE / "index.html"
     html = p.read_text(encoding="utf-8")
     # Drop any previous favicon/apple-touch/canonical/OG/Twitter/theme lines.
-    html = re.sub(r'<link rel="(?:icon|apple-touch-icon|canonical)"[^>]*>\n?', "", html)
+    html = re.sub(r'<link rel="(?:icon|apple-touch-icon|canonical|manifest)"[^>]*>\n?', "", html)
     html = re.sub(r'<meta (?:property="og:[^"]*"|name="(?:twitter:[^"]*|theme-color)")'
                   r'[^>]*>\n?', "", html)
     anchor = '<meta name="referrer"'

@@ -5,11 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="POYMTECH Free Courses — 18,773 verified free online courses in technology, business, health, education, Islamic Studies, crypto, languages, science, engineering, agriculture, law, arts, personal development and trades. Honest certificate costs, official links only.">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="manifest" href="/manifest.webmanifest">
 <link rel="canonical" href="https://poymtech-free-courses.islamicdailydrive.workers.dev/">
 <meta name="theme-color" content="#072044">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
@@ -251,7 +246,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <section id="faq">
 <h2>Questions, answered honestly</h2>
 <details><summary>Are these courses really free?</summary><p>Yes — every course listed is free to start and study on the provider's official site, verified 16 December 2026. Some offer an <em>optional</em> paid certificate; each card states this clearly so there are no surprises.</p></details>
-<details><summary>Will I get a certificate?</summary><p>It depends on the provider, and the card tells you. Of the 18,773 courses: <b id="cert-count-free">9,971</b> give a free certificate/badge, <b id="cert-count-paid">5,912</b> have an optional paid certificate, and <b id="cert-count-none">2,890</b> have no certificate. Use the certificate filter above to see only the type you want: <b>Free certificate/badge</b> (e.g. freeCodeCamp, HubSpot, OpenLearn, FAO), <b>No certificate</b> (e.g. Khan Academy, MIT OpenCourseWare, BBC Learning English — learning only), or <b>Optional paid</b> (e.g. Alison's printed certificate, Microsoft's exam).</p></details>
+<details><summary>Will I get a certificate?</summary><p>It depends on the provider, and the card tells you. Of the <b id="faq-course-total">18,773</b> courses: <b id="cert-count-free">9,971</b> give a free certificate/badge, <b id="cert-count-paid">5,912</b> have an optional paid certificate, and <b id="cert-count-none">2,890</b> have no certificate. Use the certificate filter above to see only the type you want: <b>Free certificate/badge</b> (e.g. freeCodeCamp, HubSpot, OpenLearn, FAO), <b>No certificate</b> (e.g. Khan Academy, MIT OpenCourseWare, BBC Learning English — learning only), or <b>Optional paid</b> (e.g. Alison's printed certificate, Microsoft's exam).</p></details>
 <details><summary>Can I learn with only a phone?</summary><p>Yes. Most providers work well on a phone browser. A few — like freeCodeCamp's certification exam and Harvard CS50 problem sets — are easier on a laptop, and the card notes the level so you can plan.</p></details>
 <details><summary>Do I need to create an account?</summary><p>Usually a free account with the provider (Google, HubSpot, Cisco, OpenLearn…) lets you save progress and claim your certificate. Create it only on the official site linked from the card — never through a link someone sends you on WhatsApp.</p></details>
 <details><summary>Who runs this website?</summary><p>POYMTECH Free Courses is a public-service project of POYMTECHSolution, founded by Abubakar Muhammad Basheer in Ilorin, Nigeria, to help everyone — students, job seekers, traders, parents — learn useful skills for free.</p></details>
@@ -518,7 +513,7 @@ FREECERT_CATALOG.forEach(function(x){courses.push({t:x[0],p:x[1],c:x[2],d:"Authe
 function fmt(n){return n.toLocaleString("en-US")}
 function indexCourse(x){x._s=(x.t+" "+x.p+" "+x.d+" "+catName(x.c)+" "+x.level+" "+x.dur+" "+CERT[x.cert].label).toLowerCase()}
 var catCounts={};
-function refreshCounts(){catCounts={};var cc={free:0,none:0,paid:0};courses.forEach(function(x){catCounts[x.c]=(catCounts[x.c]||0)+1;if(cc[x.cert]!=null)cc[x.cert]++});var sel=document.getElementById("cert-filter");if(sel){var labels={free:"Free certificate / badge",none:"No certificate \u2014 learning only",paid:"Optional paid certificate"};for(var i=0;i<sel.options.length;i++){var v=sel.options[i].value;if(labels[v])sel.options[i].textContent=labels[v]+" ("+fmt(cc[v])+")"}}["free","paid","none"].forEach(function(k){var e=document.getElementById("cert-count-"+k);if(e)e.textContent=fmt(cc[k])})}
+function refreshCounts(){catCounts={};var cc={free:0,none:0,paid:0};courses.forEach(function(x){catCounts[x.c]=(catCounts[x.c]||0)+1;if(cc[x.cert]!=null)cc[x.cert]++});var sel=document.getElementById("cert-filter");if(sel){var labels={free:"Free certificate / badge",none:"No certificate \u2014 learning only",paid:"Optional paid certificate"};for(var i=0;i<sel.options.length;i++){var v=sel.options[i].value;if(labels[v])sel.options[i].textContent=labels[v]+" ("+fmt(cc[v])+")"}}["free","paid","none"].forEach(function(k){var e=document.getElementById("cert-count-"+k);if(e)e.textContent=fmt(cc[k])});["faq-course-total","stat-courses"].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent=fmt(courses.length)})}
 courses.forEach(indexCourse);refreshCounts();
 function renderCats(){
  var g=document.getElementById("cat-grid");g.textContent="";
