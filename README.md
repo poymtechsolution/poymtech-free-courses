@@ -8,7 +8,7 @@ A public-service website listing verified free online courses across all fields 
 
 ## Features
 
-- 61 verified free courses from legit providers (including freeCodeCamp, Alison, WHO Academy and OpenLearn)
+- 133 verified free courses from legit providers (including freeCodeCamp, Cisco, Alison, WHO, FAO, HP LIFE, HubSpot and OpenLearn)
 - Search and filter by field, certificate type and sort order
 - Honest certificate information — free study, free certificate/statement, or optional paid diploma clearly stated
 - Course buttons open the provider's official website; enrolment happens only with the provider
