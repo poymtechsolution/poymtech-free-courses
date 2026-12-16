@@ -26,8 +26,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SITE = "https://poymtech-free-courses.islamicdailydrive.workers.dev"
-TITLE = "POYMTECH Free Courses — 16,279 Verified Free Courses"
-DESC = ("Learn free from legit providers: tech, business, health, education, "
+TITLE = "POYMTECH Free Courses — 16,275 Verified Free Courses"
+DESC = ("Learn free from legitimate providers: tech, business, health, education, "
         "Islamic Studies, crypto and more. Verified free-to-study courses, "
         "honest certificate costs, official links only.")
 
@@ -36,6 +36,7 @@ HEAD_BLOCK = f"""<link rel="canonical" href="{SITE}/">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
 <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="POYMTECH Free Courses">
 <meta property="og:title" content="{TITLE}">
@@ -103,7 +104,17 @@ const INDEX_GZ_B64 = "{index_gz_b64}";
 const ASSETS = {{
 {assets_block}
 }};
-const ROBOTS = "User-agent: *\\nAllow: /\\n";
+const ROBOTS = "User-agent: *\\nAllow: /\\nSitemap: https://poymtech-free-courses.islamicdailydrive.workers.dev/sitemap.xml\\n";
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://poymtech-free-courses.islamicdailydrive.workers.dev/</loc></url></urlset>\\n';
+const MANIFEST = JSON.stringify({{name:"POYMTECH Free Courses",short_name:"Free Courses",description:"Verified free online courses from legitimate providers.",start_url:"/",scope:"/",display:"standalone",background_color:"#072044",theme_color:"#072044",icons:[{{src:"/favicon.png",sizes:"128x128",type:"image/png"}},{{src:"/apple-touch-icon.png",sizes:"180x180",type:"image/png"}},{{src:"/logo-icon.png",sizes:"512x512",type:"image/png"}}]}});
+const SECURITY = {{
+  "content-security-policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+}};
 
 function b64ToBytes(b64) {{
   const bin = atob(b64);
@@ -135,7 +146,7 @@ export default {{
     const path = url.pathname;
     const head = request.method === "HEAD";
     if (request.method !== "GET" && !head) {{
-      return new Response("Method Not Allowed", {{ status: 405 }});
+      return new Response("Method Not Allowed", {{ status: 405, headers: {{ allow: "GET, HEAD", ...SECURITY }} }});
     }}
     if (path === "/" || path === "/index.html") {{
       const body = await indexHtml();
@@ -143,7 +154,7 @@ export default {{
         headers: {{
           "content-type": "text/html; charset=utf-8",
           "cache-control": "public, max-age=300",
-          "x-content-type-options": "nosniff",
+          ...SECURITY,
         }},
       }});
     }}
@@ -153,16 +164,18 @@ export default {{
         headers: {{
           "content-type": a.type,
           "cache-control": a.cache,
-          "x-content-type-options": "nosniff",
+          ...SECURITY,
         }},
       }});
     }}
-    if (path === "/robots.txt") {{
-      return new Response(head ? null : ROBOTS, {{
-        headers: {{ "content-type": "text/plain; charset=utf-8" }},
+    if (path === "/robots.txt" || path === "/sitemap.xml" || path === "/manifest.webmanifest") {{
+      const body = path === "/robots.txt" ? ROBOTS : path === "/sitemap.xml" ? SITEMAP : MANIFEST;
+      const type = path === "/robots.txt" ? "text/plain; charset=utf-8" : path === "/sitemap.xml" ? "application/xml; charset=utf-8" : "application/manifest+json; charset=utf-8";
+      return new Response(head ? null : body, {{
+        headers: {{ "content-type": type, "cache-control": "public, max-age=86400", ...SECURITY }},
       }});
     }}
-    return new Response("Not Found", {{ status: 404 }});
+    return new Response(head ? null : "Not Found", {{ status: 404, headers: {{ "content-type": "text/plain; charset=utf-8", ...SECURITY }} }});
   }},
 }};
 """
