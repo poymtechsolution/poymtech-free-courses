@@ -4,6 +4,8 @@ Learn free, from legit providers.
 
 **Live website:** https://poymtech-free-courses.islamicdailydrive.workers.dev/
 
+![POYMTECH Free Courses banner](banner.jpg)
+
 A public-service website listing verified free online courses across all fields, disciplines and professions worldwide — technology, crypto & blockchain, business, health, education, languages, Islamic studies, engineering, science, agriculture, law, trades, arts and personal development.
 
 ## Features
@@ -17,6 +19,7 @@ A public-service website listing verified free online courses across all fields,
 - Search and filter by field, certificate type and sort order
 - Course buttons open the provider's official website; enrolment happens only with the provider
 - Mobile-friendly interface, easy to use on phone and desktop
+- Official POYMTECH Free Courses logo used in the header and as the favicon; corrected promotional banner used as the hero image
 - Owner Admin section hidden from public navigation; opens only via the private `#admin` link (device preview only — permanent publishing is through Cloudflare/GitHub)
 - Updated daily: new legit free courses checked and added, broken or expired links removed
 
