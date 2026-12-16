@@ -8,7 +8,9 @@ A public-service website listing verified free online courses across all fields 
 
 ## Features
 
-- 133 verified free courses from legit providers (including freeCodeCamp, Cisco, Alison, WHO, FAO, HP LIFE, HubSpot and OpenLearn)
+- 5,000 verified free-to-study courses from legit providers: 133 curated courses (freeCodeCamp, Cisco, WHO, FAO, HP LIFE, HubSpot, OpenLearn and more) plus 4,867 Alison courses taken from Alison's official sitemap (16 Dec 2026), deduplicated by title and URL
+- Every course is free to take/study — no paid course listings. Alison study and assessment are free with a free Learner Record; Alison certificate/diploma documents are optional and paid, stated on every Alison card
+- Paginated catalog (48 courses per page) with fast search/filter so mobile phones stay smooth
 - Search and filter by field, certificate type and sort order
 - Honest certificate information — free study, free certificate/statement, or optional paid diploma clearly stated
 - Course buttons open the provider's official website; enrolment happens only with the provider
