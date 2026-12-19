@@ -48,3 +48,6 @@ Added 5 verified courses (Elements of AI Introduction to AI — free certificate
 
 ## 18 Dec 2026 daily update
 Added 5 verified courses (Claude Academy Claude 101 — free badge; OpenAI Academy AI Foundations — free badge; Semrush SEO Essentials + Local SEO Essentials — free certificate; British Council SoCreative eLearning Programme — free certificate for African creative entrepreneurs). New totals: 18,783 courses; 9,980 free certificate/badge, 5,913 optional paid, 2,890 no certificate.
+
+## 19 Dec 2026 daily update
+Added 5 verified courses (OpenAI Academy Applied AI Foundations, Agents and Workflows, AI for College Students — free badge at 80%+, not a certification; Claude Academy Claude Code 101 — free lessons/badge, coding along needs paid Claude plan or API key; Introduction to Model Context Protocol — free badge, API key for later lessons). New totals: 18,788 courses; 9,985 free certificate/badge, 5,913 optional paid, 2,890 no certificate.
