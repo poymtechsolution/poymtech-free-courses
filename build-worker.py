@@ -26,7 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SITE = "https://poymtech-free-courses.islamicdailydrive.workers.dev"
-TITLE = "POYMTECH Free Courses — 18,802 Verified Free Courses"
+TITLE = "POYMTECH Free Courses — 18,806 Verified Free Courses"
 DESC = ("Learn free from legitimate providers: tech, business, health, education, "
         "Islamic Studies, crypto and more. Verified free-to-study courses, "
         "honest certificate costs, official links only.")
