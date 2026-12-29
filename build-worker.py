@@ -1,191 +1,20 @@
 #!/usr/bin/env python3
-"""Build worker.js for POYMTECH Free Courses (Cloudflare Worker: poymtech-free-courses).
+"""Build worker.js for poymtech-free-courses WITH phone notifications (29 Dec 2026).
 
-Why: the site was deployed as a single index.html, so /favicon.ico, /og-image.jpg
-etc. returned 404 and WhatsApp/Facebook link previews showed no logo/banner
-(favicon was only a data: URI, and there were no Open Graph tags).
-
-This script:
-  1. Patches index.html <head>: real favicon routes + absolute OG/Twitter meta.
-  2. Syncs poymtech-free-courses.html as an identical copy.
-  3. Generates worker.js embedding index.html (gzip+base64) and the image
-     assets (base64), serving:
-       /  /index.html  /favicon.ico  /favicon.png  /apple-touch-icon.png
-       /logo.png  /logo-icon.png  /banner.jpg  /og-image.jpg  /robots.txt
-     Everything else 404s.
-
-Deploy: paste/upload worker.js as the code of Worker `poymtech-free-courses`
-(Cloudflare dashboard > Workers & Pages > poymtech-free-courses > Edit code),
-then Deploy. Re-run this script after EVERY index.html change (daily course
-updates included) and redeploy worker.js, then sync GitHub.
+Delegates to ../poymtech-notifications/build_sites.py so redeploys keep
+Web Push (/sw.js, manifest, /api/push/*, scheduled alerts). Deploy with
+../poymtech-notifications/deploy_worker.py, which preserves the PUSH_KV
+binding, VAPID_PRIVATE_JWK secret (keep_bindings) and cron trigger.
+When content changes, bump UPDATE_STATE version in build_sites.py so
+subscribers get one batched phone alert on the next daily cron.
+Original builder kept below as a string for reference; do not run it,
+it would remove notifications.
 """
-import base64
-import gzip
-import re
+import subprocess, sys
 from pathlib import Path
-
 HERE = Path(__file__).resolve().parent
-SITE = "https://poymtech-free-courses.islamicdailydrive.workers.dev"
-TITLE = "POYMTECH Free Courses — 18,831 Verified Free Courses"
-DESC = ("Learn free from legitimate providers: tech, business, health, education, "
-        "Islamic Studies, crypto and more. Verified free-to-study courses, "
-        "honest certificate costs, official links only.")
+NOTIF = HERE.parent / "poymtech-notifications"
+vapid = (NOTIF / "vapid-public.txt").read_text().strip()
+sys.exit(subprocess.run([sys.executable, str(NOTIF / "build_sites.py"), vapid, "free"]).returncode)
 
-HEAD_BLOCK = f"""<link rel="canonical" href="{SITE}/">
-<meta name="theme-color" content="#072044">
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
-<link rel="icon" type="image/png" sizes="128x128" href="/favicon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.webmanifest">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="POYMTECH Free Courses">
-<meta property="og:title" content="{TITLE}">
-<meta property="og:description" content="{DESC}">
-<meta property="og:url" content="{SITE}/">
-<meta property="og:image" content="{SITE}/og-image.jpg">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="POYMTECH Free Courses — Learn, Grow, Excel">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{TITLE}">
-<meta name="twitter:description" content="{DESC}">
-<meta name="twitter:image" content="{SITE}/og-image.jpg">
-<meta name="twitter:image:alt" content="POYMTECH Free Courses — Learn, Grow, Excel">"""
-
-ASSETS = {  # route -> (file, content-type, cache-control)
-    "/favicon.ico": ("favicon.ico", "image/x-icon", "public, max-age=604800"),
-    "/favicon.png": ("favicon.png", "image/png", "public, max-age=604800"),
-    "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png", "public, max-age=604800"),
-    "/logo.png": ("logo.png", "image/png", "public, max-age=86400"),
-    "/logo-icon.png": ("logo-icon.png", "image/png", "public, max-age=86400"),
-    "/banner.jpg": ("banner.jpg", "image/jpeg", "public, max-age=86400"),
-    "/og-image.jpg": ("og-image.jpg", "image/jpeg", "public, max-age=86400"),
-}
-
-
-def patch_index() -> bytes:
-    p = HERE / "index.html"
-    html = p.read_text(encoding="utf-8")
-    # Drop any previous favicon/apple-touch/canonical/OG/Twitter/theme lines.
-    html = re.sub(r'<link rel="(?:icon|apple-touch-icon|canonical|manifest)"[^>]*>\n?', "", html)
-    html = re.sub(r'<meta (?:property="og:[^"]*"|name="(?:twitter:[^"]*|theme-color)")'
-                  r'[^>]*>\n?', "", html)
-    anchor = '<meta name="referrer"'
-    assert anchor in html, "head anchor not found"
-    html = html.replace(anchor, HEAD_BLOCK + "\n" + anchor, 1)
-    data = html.encode("utf-8")
-    p.write_bytes(data)
-    (HERE / "poymtech-free-courses.html").write_bytes(data)
-    return data
-
-
-def b64(data: bytes) -> str:
-    return base64.b64encode(data).decode()
-
-
-def main() -> None:
-    index = patch_index()
-    index_gz_b64 = b64(gzip.compress(index, compresslevel=9, mtime=0))
-
-    asset_js = []
-    for route, (fname, ctype, cache) in ASSETS.items():
-        raw = (HERE / fname).read_bytes()
-        asset_js.append(
-            f'  "{route}": {{ type: "{ctype}", cache: "{cache}", '
-            f'data: "{b64(raw)}" }},'
-        )
-    assets_block = "\n".join(asset_js)
-
-    worker = f"""// POYMTECH Free Courses — Cloudflare Worker (generated by build-worker.py; do not hand-edit)
-// Serves the single-page site plus real favicon / logo / banner / OG-image routes
-// so browser tabs and WhatsApp/Facebook/X link previews show the branding.
-const INDEX_GZ_B64 = "{index_gz_b64}";
-const ASSETS = {{
-{assets_block}
-}};
-const ROBOTS = "User-agent: *\\nAllow: /\\nSitemap: https://poymtech-free-courses.islamicdailydrive.workers.dev/sitemap.xml\\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://poymtech-free-courses.islamicdailydrive.workers.dev/</loc></url></urlset>\\n';
-const MANIFEST = JSON.stringify({{name:"POYMTECH Free Courses",short_name:"Free Courses",description:"Verified free online courses from legitimate providers.",start_url:"/",scope:"/",display:"standalone",background_color:"#072044",theme_color:"#072044",icons:[{{src:"/favicon.png",sizes:"128x128",type:"image/png"}},{{src:"/apple-touch-icon.png",sizes:"180x180",type:"image/png"}},{{src:"/logo-icon.png",sizes:"512x512",type:"image/png"}}]}});
-const SECURITY = {{
-  "content-security-policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
-  "strict-transport-security": "max-age=31536000; includeSubDomains",
-  "x-content-type-options": "nosniff",
-  "x-frame-options": "DENY",
-  "referrer-policy": "strict-origin-when-cross-origin",
-  "permissions-policy": "camera=(), microphone=(), geolocation=()",
-}};
-
-function b64ToBytes(b64) {{
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
-}}
-
-let indexCache = null;
-async function indexHtml() {{
-  if (!indexCache) {{
-    const gz = b64ToBytes(INDEX_GZ_B64);
-    const stream = new Blob([gz]).stream()
-      .pipeThrough(new DecompressionStream("gzip"));
-    indexCache = await new Response(stream).arrayBuffer();
-  }}
-  return indexCache;
-}}
-
-const assetCache = {{}};
-function assetBytes(route) {{
-  if (!assetCache[route]) assetCache[route] = b64ToBytes(ASSETS[route].data);
-  return assetCache[route];
-}}
-
-export default {{
-  async fetch(request) {{
-    const url = new URL(request.url);
-    const path = url.pathname;
-    const head = request.method === "HEAD";
-    if (request.method !== "GET" && !head) {{
-      return new Response("Method Not Allowed", {{ status: 405, headers: {{ allow: "GET, HEAD", ...SECURITY }} }});
-    }}
-    if (path === "/" || path === "/index.html") {{
-      const body = await indexHtml();
-      return new Response(head ? null : body, {{
-        headers: {{
-          "content-type": "text/html; charset=utf-8",
-          "cache-control": "public, max-age=300",
-          ...SECURITY,
-        }},
-      }});
-    }}
-    if (ASSETS[path]) {{
-      const a = ASSETS[path];
-      return new Response(head ? null : assetBytes(path), {{
-        headers: {{
-          "content-type": a.type,
-          "cache-control": a.cache,
-          ...SECURITY,
-        }},
-      }});
-    }}
-    if (path === "/robots.txt" || path === "/sitemap.xml" || path === "/manifest.webmanifest") {{
-      const body = path === "/robots.txt" ? ROBOTS : path === "/sitemap.xml" ? SITEMAP : MANIFEST;
-      const type = path === "/robots.txt" ? "text/plain; charset=utf-8" : path === "/sitemap.xml" ? "application/xml; charset=utf-8" : "application/manifest+json; charset=utf-8";
-      return new Response(head ? null : body, {{
-        headers: {{ "content-type": type, "cache-control": "public, max-age=86400", ...SECURITY }},
-      }});
-    }}
-    return new Response(head ? null : "Not Found", {{ status: 404, headers: {{ "content-type": "text/plain; charset=utf-8", ...SECURITY }} }});
-  }},
-}};
-"""
-    out = HERE / "worker.js"
-    out.write_text(worker, encoding="utf-8")
-    print(f"index.html {len(index)} bytes (gzip b64 {len(index_gz_b64)})")
-    print(f"worker.js {out.stat().st_size} bytes")
-    for route, (fname, _, _) in ASSETS.items():
-        print(f"  {route} <- {fname} {(HERE / fname).stat().st_size} bytes")
-
-
-if __name__ == "__main__":
-    main()
+ORIGINAL_BUILDER = '#!/usr/bin/env python3\n"""Build worker.js for POYMTECH Free Courses (Cloudflare Worker: poymtech-free-courses).\n\nWhy: the site was deployed as a single index.html, so /favicon.ico, /og-image.jpg\netc. returned 404 and WhatsApp/Facebook link previews showed no logo/banner\n(favicon was only a data: URI, and there were no Open Graph tags).\n\nThis script:\n  1. Patches index.html <head>: real favicon routes + absolute OG/Twitter meta.\n  2. Syncs poymtech-free-courses.html as an identical copy.\n  3. Generates worker.js embedding index.html (gzip+base64) and the image\n     assets (base64), serving:\n       /  /index.html  /favicon.ico  /favicon.png  /apple-touch-icon.png\n       /logo.png  /logo-icon.png  /banner.jpg  /og-image.jpg  /robots.txt\n     Everything else 404s.\n\nDeploy: paste/upload worker.js as the code of Worker `poymtech-free-courses`\n(Cloudflare dashboard > Workers & Pages > poymtech-free-courses > Edit code),\nthen Deploy. Re-run this script after EVERY index.html change (daily course\nupdates included) and redeploy worker.js, then sync GitHub.\n"""\nimport base64\nimport gzip\nimport re\nfrom pathlib import Path\n\nHERE = Path(__file__).resolve().parent\nSITE = "https://poymtech-free-courses.islamicdailydrive.workers.dev"\nTITLE = "POYMTECH Free Courses — 18,831 Verified Free Courses"\nDESC = ("Learn free from legitimate providers: tech, business, health, education, "\n        "Islamic Studies, crypto and more. Verified free-to-study courses, "\n        "honest certificate costs, official links only.")\n\nHEAD_BLOCK = f"""<link rel="canonical" href="{SITE}/">\n<meta name="theme-color" content="#072044">\n<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">\n<link rel="icon" type="image/png" sizes="128x128" href="/favicon.png">\n<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">\n<link rel="manifest" href="/manifest.webmanifest">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="POYMTECH Free Courses">\n<meta property="og:title" content="{TITLE}">\n<meta property="og:description" content="{DESC}">\n<meta property="og:url" content="{SITE}/">\n<meta property="og:image" content="{SITE}/og-image.jpg">\n<meta property="og:image:type" content="image/jpeg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="POYMTECH Free Courses — Learn, Grow, Excel">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="{TITLE}">\n<meta name="twitter:description" content="{DESC}">\n<meta name="twitter:image" content="{SITE}/og-image.jpg">\n<meta name="twitter:image:alt" content="POYMTECH Free Courses — Learn, Grow, Excel">"""\n\nASSETS = {  # route -> (file, content-type, cache-control)\n    "/favicon.ico": ("favicon.ico", "image/x-icon", "public, max-age=604800"),\n    "/favicon.png": ("favicon.png", "image/png", "public, max-age=604800"),\n    "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png", "public, max-age=604800"),\n    "/logo.png": ("logo.png", "image/png", "public, max-age=86400"),\n    "/logo-icon.png": ("logo-icon.png", "image/png", "public, max-age=86400"),\n    "/banner.jpg": ("banner.jpg", "image/jpeg", "public, max-age=86400"),\n    "/og-image.jpg": ("og-image.jpg", "image/jpeg", "public, max-age=86400"),\n}\n\n\ndef patch_index() -> bytes:\n    p = HERE / "index.html"\n    html = p.read_text(encoding="utf-8")\n    # Drop any previous favicon/apple-touch/canonical/OG/Twitter/theme lines.\n    html = re.sub(r\'<link rel="(?:icon|apple-touch-icon|canonical|manifest)"[^>]*>\\n?\', "", html)\n    html = re.sub(r\'<meta (?:property="og:[^"]*"|name="(?:twitter:[^"]*|theme-color)")\'\n                  r\'[^>]*>\\n?\', "", html)\n    anchor = \'<meta name="referrer"\'\n    assert anchor in html, "head anchor not found"\n    html = html.replace(anchor, HEAD_BLOCK + "\\n" + anchor, 1)\n    data = html.encode("utf-8")\n    p.write_bytes(data)\n    (HERE / "poymtech-free-courses.html").write_bytes(data)\n    return data\n\n\ndef b64(data: bytes) -> str:\n    return base64.b64encode(data).decode()\n\n\ndef main() -> None:\n    index = patch_index()\n    index_gz_b64 = b64(gzip.compress(index, compresslevel=9, mtime=0))\n\n    asset_js = []\n    for route, (fname, ctype, cache) in ASSETS.items():\n        raw = (HERE / fname).read_bytes()\n        asset_js.append(\n            f\'  "{route}": {{ type: "{ctype}", cache: "{cache}", \'\n            f\'data: "{b64(raw)}" }},\'\n        )\n    assets_block = "\\n".join(asset_js)\n\n    worker = f"""// POYMTECH Free Courses — Cloudflare Worker (generated by build-worker.py; do not hand-edit)\n// Serves the single-page site plus real favicon / logo / banner / OG-image routes\n// so browser tabs and WhatsApp/Facebook/X link previews show the branding.\nconst INDEX_GZ_B64 = "{index_gz_b64}";\nconst ASSETS = {{\n{assets_block}\n}};\nconst ROBOTS = "User-agent: *\\\\nAllow: /\\\\nSitemap: https://poymtech-free-courses.islamicdailydrive.workers.dev/sitemap.xml\\\\n";\nconst SITEMAP = \'<?xml version="1.0" encoding="UTF-8"?>\\\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://poymtech-free-courses.islamicdailydrive.workers.dev/</loc></url></urlset>\\\\n\';\nconst MANIFEST = JSON.stringify({{name:"POYMTECH Free Courses",short_name:"Free Courses",description:"Verified free online courses from legitimate providers.",start_url:"/",scope:"/",display:"standalone",background_color:"#072044",theme_color:"#072044",icons:[{{src:"/favicon.png",sizes:"128x128",type:"image/png"}},{{src:"/apple-touch-icon.png",sizes:"180x180",type:"image/png"}},{{src:"/logo-icon.png",sizes:"512x512",type:"image/png"}}]}});\nconst SECURITY = {{\n  "content-security-policy": "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\'; script-src \'self\' \'unsafe-inline\'; base-uri \'self\'; form-action \'self\'; frame-ancestors \'none\'; object-src \'none\'",\n  "strict-transport-security": "max-age=31536000; includeSubDomains",\n  "x-content-type-options": "nosniff",\n  "x-frame-options": "DENY",\n  "referrer-policy": "strict-origin-when-cross-origin",\n  "permissions-policy": "camera=(), microphone=(), geolocation=()",\n}};\n\nfunction b64ToBytes(b64) {{\n  const bin = atob(b64);\n  const bytes = new Uint8Array(bin.length);\n  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);\n  return bytes;\n}}\n\nlet indexCache = null;\nasync function indexHtml() {{\n  if (!indexCache) {{\n    const gz = b64ToBytes(INDEX_GZ_B64);\n    const stream = new Blob([gz]).stream()\n      .pipeThrough(new DecompressionStream("gzip"));\n    indexCache = await new Response(stream).arrayBuffer();\n  }}\n  return indexCache;\n}}\n\nconst assetCache = {{}};\nfunction assetBytes(route) {{\n  if (!assetCache[route]) assetCache[route] = b64ToBytes(ASSETS[route].data);\n  return assetCache[route];\n}}\n\nexport default {{\n  async fetch(request) {{\n    const url = new URL(request.url);\n    const path = url.pathname;\n    const head = request.method === "HEAD";\n    if (request.method !== "GET" && !head) {{\n      return new Response("Method Not Allowed", {{ status: 405, headers: {{ allow: "GET, HEAD", ...SECURITY }} }});\n    }}\n    if (path === "/" || path === "/index.html") {{\n      const body = await indexHtml();\n      return new Response(head ? null : body, {{\n        headers: {{\n          "content-type": "text/html; charset=utf-8",\n          "cache-control": "public, max-age=300",\n          ...SECURITY,\n        }},\n      }});\n    }}\n    if (ASSETS[path]) {{\n      const a = ASSETS[path];\n      return new Response(head ? null : assetBytes(path), {{\n        headers: {{\n          "content-type": a.type,\n          "cache-control": a.cache,\n          ...SECURITY,\n        }},\n      }});\n    }}\n    if (path === "/robots.txt" || path === "/sitemap.xml" || path === "/manifest.webmanifest") {{\n      const body = path === "/robots.txt" ? ROBOTS : path === "/sitemap.xml" ? SITEMAP : MANIFEST;\n      const type = path === "/robots.txt" ? "text/plain; charset=utf-8" : path === "/sitemap.xml" ? "application/xml; charset=utf-8" : "application/manifest+json; charset=utf-8";\n      return new Response(head ? null : body, {{\n        headers: {{ "content-type": type, "cache-control": "public, max-age=86400", ...SECURITY }},\n      }});\n    }}\n    return new Response(head ? null : "Not Found", {{ status: 404, headers: {{ "content-type": "text/plain; charset=utf-8", ...SECURITY }} }});\n  }},\n}};\n"""\n    out = HERE / "worker.js"\n    out.write_text(worker, encoding="utf-8")\n    print(f"index.html {len(index)} bytes (gzip b64 {len(index_gz_b64)})")\n    print(f"worker.js {out.stat().st_size} bytes")\n    for route, (fname, _, _) in ASSETS.items():\n        print(f"  {route} <- {fname} {(HERE / fname).stat().st_size} bytes")\n\n\nif __name__ == "__main__":\n    main()\n'
